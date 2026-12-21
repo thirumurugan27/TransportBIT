@@ -9,7 +9,9 @@
  * redirected to /login so stale state is never shown.
  */
 
-export const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8080';
+import { API_BASE } from '../config/api';
+
+export { API_BASE };
 
 export const getHeaders = (extra = {}) => {
     const headers = {

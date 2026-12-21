@@ -1,7 +1,6 @@
 import React, {createContext, useContext, useState, useEffect} from "react";
 import {useNavigate, useLocation} from "react-router-dom";
-
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8080";
+import api from "../config/api";
 
 const AuthContext = createContext(null);
 
@@ -19,18 +18,11 @@ export const AuthProvider = ({children}) => {
   // The HttpOnly cookie is sent automatically by the browser — no token handling in JS.
   const checkAuth = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/me`, {
-        credentials: "include",
-        headers: {"X-Tunnel-Skip-Efficiency-Check": "true"},
-      });
-      if (res.ok) {
-        const userData = await res.json();
-        setUser(userData);
-        if (location.pathname === "/login" || location.pathname === "/") {
-          redirectToDashboard(userData.role);
-        }
-      } else {
-        setUser(null);
+      const res = await api.get("/api/me");
+      const userData = res.data;
+      setUser(userData);
+      if (location.pathname === "/login" || location.pathname === "/") {
+        redirectToDashboard(userData.role);
       }
     } catch {
       setUser(null);
@@ -43,24 +35,18 @@ export const AuthProvider = ({children}) => {
   // The response body gives us the user profile — we never touch the token.
   const login = async (username, password) => {
     try {
-      const res = await fetch(`${API_BASE}/api/login`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Tunnel-Skip-Efficiency-Check": "true",
-        },
-        body: JSON.stringify({username, password}),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setUser(data);
-        redirectToDashboard(data.role);
-        return {success: true};
+      const res = await api.post("/api/login", {username, password});
+      const data = res.data;
+      setUser(data);
+      redirectToDashboard(data.role);
+      return {success: true};
+    } catch (error) {
+      if (error.response) {
+        return {
+          success: false,
+          error: error.response.data?.error || "Invalid credentials",
+        };
       }
-      const err = await res.json();
-      return {success: false, error: err.error || "Invalid credentials"};
-    } catch {
       return {success: false, error: "Network error. Please try again."};
     }
   };
@@ -71,10 +57,7 @@ export const AuthProvider = ({children}) => {
   // Tell the server to expire the cookie, then clear React state.
   const logout = async () => {
     try {
-      await fetch(`${API_BASE}/api/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
+      await api.post("/api/logout");
     } catch {
       // Even if the request fails, clear local state and redirect
     }

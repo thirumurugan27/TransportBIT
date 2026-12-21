@@ -1,5 +1,6 @@
 const mysql = require('mysql2/promise');
-require('dotenv').config();
+const { loadEnv } = require('./env');
+loadEnv();
 
 const useSSL =
   process.env.DB_SSL === 'true' ||
@@ -29,8 +30,10 @@ async function testConnection() {
     const connection = await pool.getConnection();
     console.log('Database connected successfully');
     connection.release();
+    return true;
   } catch (err) {
     console.error('Database connection failed:', err.message);
+    return false;
   }
 }
 

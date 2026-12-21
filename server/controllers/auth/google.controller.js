@@ -1,7 +1,8 @@
 const crypto = require('crypto');
 const axios = require('axios');
 const db = require('../../config/db');
-const { generateToken } = require('../../utils/token');
+const { isProduction } = require('../../config/env');
+const { AUTH_COOKIE_NAME, getAuthCookieOptions, generateToken } = require('../../utils/token');
 
 const GOOGLE_OAUTH_STATE_COOKIE = 'GOOGLE_OAUTH_STATE';
 
@@ -60,17 +61,20 @@ function oauthSuccessPage(res) {
 }
 
 function googleLogin(req, res) {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId || !process.env.GOOGLE_CLIENT_SECRET) {
+    return oauthErrorPage(res, 'Google Sign-In is not configured on the server');
+  }
+
   const state = crypto.randomBytes(32).toString('base64url');
-  const isProduction = process.env.ENV === 'production';
   res.cookie(GOOGLE_OAUTH_STATE_COOKIE, state, {
     maxAge: 600 * 1000,
     httpOnly: true,
     sameSite: 'lax',
-    secure: isProduction,
+    secure: isProduction(),
     path: '/'
   });
 
-  const clientId = process.env.GOOGLE_CLIENT_ID;
   const redirectUri = process.env.GOOGLE_REDIRECT_URL || 'http://localhost:8080/auth/google/callback';
   const scope = encodeURIComponent('https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile');
   const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${scope}&state=${state}&prompt=select_account`;
@@ -80,6 +84,12 @@ function googleLogin(req, res) {
 
 async function googleCallback(req, res) {
   try {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    if (!clientId || !clientSecret) {
+      return oauthErrorPage(res, 'Google Sign-In is not configured on the server');
+    }
+
     const { state, code } = req.query;
     const storedState = req.cookies ? req.cookies[GOOGLE_OAUTH_STATE_COOKIE] : null;
 
@@ -87,12 +97,11 @@ async function googleCallback(req, res) {
       return oauthErrorPage(res, 'Google sign-in verification failed');
     }
 
-    const isProduction = process.env.ENV === 'production';
     res.cookie(GOOGLE_OAUTH_STATE_COOKIE, '', {
       maxAge: 0,
       httpOnly: true,
       sameSite: 'lax',
-      secure: isProduction,
+      secure: isProduction(),
       path: '/'
     });
 
@@ -100,8 +109,6 @@ async function googleCallback(req, res) {
       return oauthErrorPage(res, 'Google authorization code not found');
     }
 
-    const clientId = process.env.GOOGLE_CLIENT_ID;
-    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
     const redirectUri = process.env.GOOGLE_REDIRECT_URL || 'http://localhost:8080/auth/google/callback';
 
     // Token exchange
@@ -153,13 +160,7 @@ async function googleCallback(req, res) {
     const username = user.username && user.username.trim() ? user.username.trim() : email;
     const jwtToken = generateToken(user.id, username, user.role);
 
-    res.cookie('TRANSPORT_AUTH', jwtToken, {
-      maxAge: 3600 * 24 * 1000,
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: isProduction,
-      path: '/'
-    });
+    res.cookie(AUTH_COOKIE_NAME, jwtToken, getAuthCookieOptions());
 
     return oauthSuccessPage(res);
   } catch (err) {

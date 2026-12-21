@@ -20,8 +20,6 @@ import {
   User,
 } from "lucide-react";
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8080";
-
 export default function StudentTransport() {
   const {user} = useAuth();
   const {showToast} = useToast();

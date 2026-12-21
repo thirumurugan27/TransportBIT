@@ -108,7 +108,8 @@ async function uploadPurchaseInvoice(req, res) {
       return res.status(400).json({ error: 'Only PDF and image files (JPEG, PNG, WebP) are allowed' });
     }
 
-    const uploadDir = path.join(__dirname, '..', '..', 'Documents', 'Purchase');
+    const { PURCHASE_DOCS_DIR } = require('../../config/storage');
+    const uploadDir = PURCHASE_DOCS_DIR;
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });
     }

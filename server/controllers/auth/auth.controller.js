@@ -1,5 +1,6 @@
 const db = require('../../config/db');
-const { generateToken } = require('../../utils/token');
+const { isProduction } = require('../../config/env');
+const { AUTH_COOKIE_NAME, getAuthCookieOptions, generateToken } = require('../../utils/token');
 
 async function unifiedLogin(req, res) {
   try {
@@ -28,14 +29,7 @@ async function unifiedLogin(req, res) {
 
     const token = generateToken(user.id, username, user.role);
 
-    const isProduction = process.env.ENV === 'production';
-    res.cookie('TRANSPORT_AUTH', token, {
-      maxAge: 3600 * 24 * 1000,
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: isProduction,
-      path: '/'
-    });
+    res.cookie(AUTH_COOKIE_NAME, token, getAuthCookieOptions());
 
     const response = {
       user_id: user.id,
@@ -68,19 +62,29 @@ async function unifiedLogin(req, res) {
 
 async function setupAdminPassword(req, res) {
   try {
+    if (isProduction() && process.env.ALLOW_ADMIN_SETUP !== 'true') {
+      return res.status(403).json({ error: 'Admin setup is disabled in production' });
+    }
+
     const { password } = req.body;
     if (!password) {
       return res.status(400).json({ error: 'Invalid request' });
     }
 
-    const [result] = await db.query(
+    const [existing] = await db.query(
+      "SELECT id, password FROM users WHERE username='admin'"
+    );
+    if (!existing || existing.length === 0) {
+      return res.status(404).json({ error: 'Admin user not found' });
+    }
+    if (existing[0].password && String(existing[0].password).trim() !== '') {
+      return res.status(403).json({ error: 'Admin setup has already been completed' });
+    }
+
+    await db.query(
       "UPDATE users SET password=? WHERE username='admin'",
       [password]
     );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ error: 'Admin user not found' });
-    }
 
     return res.status(200).json({ message: 'Admin password updated successfully' });
   } catch (err) {
@@ -90,14 +94,7 @@ async function setupAdminPassword(req, res) {
 }
 
 function logout(req, res) {
-  const isProduction = process.env.ENV === 'production';
-  res.cookie('TRANSPORT_AUTH', '', {
-    maxAge: 0,
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: isProduction,
-    path: '/'
-  });
+  res.cookie(AUTH_COOKIE_NAME, '', getAuthCookieOptions(0));
   return res.status(200).json({ message: 'Logged out successfully' });
 }
 

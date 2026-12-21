@@ -22,8 +22,7 @@ import Loading from "../../../components/ui/Loading";
 import CustomDropdown from "../../../components/ui/CustomDropdown";
 import CustomSearch from "../../../components/ui/CustomSearch";
 import RouteMapPreview from "../../../components/maps/RouteMapPreview";
-
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8080";
+import {API_BASE} from "../../../config/api";
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem("token");

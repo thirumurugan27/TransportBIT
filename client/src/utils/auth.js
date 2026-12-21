@@ -9,7 +9,7 @@
  * where possible. These helpers exist for edge-cases outside React tree.
  */
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8080";
+import api from '../config/api';
 
 /**
  * Programmatically log the user out:
@@ -19,10 +19,7 @@ const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8080";
  */
 export const logout = async () => {
     try {
-        await fetch(`${API_BASE}/api/logout`, {
-            method: 'POST',
-            credentials: 'include',
-        });
+        await api.post('/api/logout');
     } catch (err) {
         console.error("Logout API call failed:", err);
     }
@@ -46,12 +43,8 @@ export const getAuthHeaders = () => ({
  */
 export const fetchCurrentUser = async () => {
     try {
-        const res = await fetch(`${API_BASE}/api/me`, {
-            credentials: 'include',
-            headers: getAuthHeaders(),
-        });
-        if (res.ok) return res.json();
-        return null;
+        const res = await api.get('/api/me');
+        return res.data;
     } catch {
         return null;
     }

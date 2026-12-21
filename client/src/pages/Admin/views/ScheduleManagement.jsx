@@ -21,8 +21,7 @@ import {getAuthHeaders} from "../../../utils/auth";
 import CustomDropdown from "../../../components/ui/CustomDropdown";
 import CustomSearch from "../../../components/ui/CustomSearch";
 import {toVehicleTypeLabel} from "../../../utils/vehicleTypes";
-
-const API_BASE = import.meta.env.VITE_API_BASE;
+import {API_BASE} from "../../../config/api";
 
 // Parse API date values for comparisons (supports yyyy-mm-dd, dd-mm-yyyy, and ISO datetime)
 function parseDateValue(dateStr) {

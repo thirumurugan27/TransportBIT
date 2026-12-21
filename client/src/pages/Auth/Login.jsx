@@ -2,6 +2,7 @@ import React, {useState, useEffect} from "react";
 import bit_logo from "../../assets/bit_logBGremoved.png";
 
 import {useAuth} from "../../context/AuthContext";
+import {API_BASE} from "../../config/api";
 
 export default function Login() {
   const [username, setUsername] = useState("");
@@ -18,9 +19,6 @@ export default function Login() {
   const handleGoogleLogin = () => {
     setError("");
     setGoogleLoading(true);
-
-    // Use env variable for API base
-    const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8080";
     window.location.href = `${API_BASE}/auth/google/login`;
   };
 

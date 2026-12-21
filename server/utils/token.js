@@ -1,4 +1,18 @@
 const jwt = require('jsonwebtoken');
+const { isProduction } = require('../config/env');
+
+const AUTH_COOKIE_NAME = 'TRANSPORT_AUTH';
+const AUTH_COOKIE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // Matches JWT expiresIn: '24h'
+
+function getAuthCookieOptions(maxAge = AUTH_COOKIE_MAX_AGE_MS) {
+  return {
+    maxAge,
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProduction(),
+    path: '/'
+  };
+}
 
 function getJWTSecret() {
   const secret = process.env.JWT_SECRET;
@@ -29,6 +43,9 @@ function parseJWT(tokenStr) {
 }
 
 module.exports = {
+  AUTH_COOKIE_NAME,
+  AUTH_COOKIE_MAX_AGE_MS,
+  getAuthCookieOptions,
   generateToken,
   parseJWT
 };

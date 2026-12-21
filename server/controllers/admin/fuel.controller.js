@@ -238,7 +238,8 @@ async function uploadFuelIndentBill(req, res) {
       return res.status(400).json({ error: 'Only PDF and image files (JPEG, PNG, WebP) are allowed' });
     }
 
-    const uploadDir = path.join(__dirname, '..', '..', 'Documents', 'FuelIndents');
+    const { FUEL_INDENTS_DIR } = require('../../config/storage');
+    const uploadDir = FUEL_INDENTS_DIR;
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });
     }

@@ -1,6 +1,7 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const { UPLOADS_DIR, FUEL_INDENTS_DIR, PURCHASE_DOCS_DIR } = require('../config/storage');
 
 // Memory storage for files that are processed in-memory (Excel, CSV)
 const memoryUpload = multer({
@@ -11,11 +12,10 @@ const memoryUpload = multer({
 // Profile upload storage
 const profileStorage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const dir = path.join(__dirname, '..', 'uploads');
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+    if (!fs.existsSync(UPLOADS_DIR)) {
+      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
     }
-    cb(null, dir);
+    cb(null, UPLOADS_DIR);
   },
   filename: (req, file, cb) => {
     const ext = path.extname(file.originalname) || '.jpg';
@@ -30,11 +30,10 @@ const profileUpload = multer({
 // Fuel indent bill upload storage
 const fuelStorage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const dir = path.join(__dirname, '..', 'Documents', 'FuelIndents');
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+    if (!fs.existsSync(FUEL_INDENTS_DIR)) {
+      fs.mkdirSync(FUEL_INDENTS_DIR, { recursive: true });
     }
-    cb(null, dir);
+    cb(null, FUEL_INDENTS_DIR);
   },
   filename: (req, file, cb) => {
     const id = req.params.id || req.body.indent_id || 'fuel';
@@ -51,11 +50,10 @@ const fuelUpload = multer({
 // Purchase invoice upload storage
 const invoiceStorage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const dir = path.join(__dirname, '..', 'Documents', 'Purchase');
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+    if (!fs.existsSync(PURCHASE_DOCS_DIR)) {
+      fs.mkdirSync(PURCHASE_DOCS_DIR, { recursive: true });
     }
-    cb(null, dir);
+    cb(null, PURCHASE_DOCS_DIR);
   },
   filename: (req, file, cb) => {
     const orderId = req.params.id || req.body.order_id || 'invoice';

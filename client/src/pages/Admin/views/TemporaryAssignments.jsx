@@ -2,6 +2,7 @@ import React, {useState, useEffect} from "react";
 import Loading from "../../../components/ui/Loading";
 import {showError, showConfirm} from "../../../utils/swal";
 import {formatVehicleLabel} from "../../../utils/vehicleLabel";
+import {API_BASE} from "../../../config/api";
 import SearchableSelect from "../../../components/ui/SearchableSelect";
 import {
   Plus,
@@ -14,8 +15,6 @@ import {
   Truck,
   AlertCircle,
 } from "lucide-react";
-
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8080";
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem("token");
