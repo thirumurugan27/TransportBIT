@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useRef} from "react";
+import React, {useState, useEffect} from "react";
 import bit_logo from "../../assets/bit_logBGremoved.png";
 
 import {useAuth} from "../../context/AuthContext";
@@ -8,13 +8,10 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const {login: authLogin, googleLoginSuccess} = useAuth();
+  const {login: authLogin} = useAuth();
   // Local loading state for form submission UI
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-
-  const popupCheckerRef = useRef(null);
-  const popupRef = useRef(null);
 
   // Redirect if already logged in handled by AuthContext but we can double check or leave it to context
 
@@ -22,94 +19,10 @@ export default function Login() {
     setError("");
     setGoogleLoading(true);
 
-    if (popupCheckerRef.current) {
-      clearInterval(popupCheckerRef.current);
-      popupCheckerRef.current = null;
-    }
-
-    const width = 500;
-    const height = 600;
-    const left = window.screen.width / 2 - width / 2;
-    const top = window.screen.height / 2 - height / 2;
-
     // Use env variable for API base
     const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8080";
-
-    const popup = window.open(
-      `${API_BASE}/auth/google/login`,
-      "Google_Login",
-      `width=${width},height=${height},top=${top},left=${left}`,
-    );
-    popupRef.current = popup;
-
-    if (!popup) {
-      setGoogleLoading(false);
-      setError("Popup blocked. Please allow popups and try again.");
-      return;
-    }
-
-    popupCheckerRef.current = window.setInterval(() => {
-      try {
-        if (!popupRef.current || popupRef.current.closed) {
-          if (popupCheckerRef.current) {
-            clearInterval(popupCheckerRef.current);
-            popupCheckerRef.current = null;
-          }
-          setGoogleLoading(false);
-        }
-      } catch {
-        // Cross-Origin-Opener-Policy might restrict accessing window.closed across origins
-      }
-    }, 1000);
+    window.location.href = `${API_BASE}/auth/google/login`;
   };
-
-  useEffect(() => {
-    const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8080";
-    const allowedOrigin = new URL(API_BASE).origin;
-
-    const handleMessage = (event) => {
-      if (event.origin !== allowedOrigin) {
-        return;
-      }
-
-      const payload = event.data;
-      if (!payload || payload.source !== "google-oauth") {
-        return;
-      }
-
-      if (popupCheckerRef.current) {
-        clearInterval(popupCheckerRef.current);
-        popupCheckerRef.current = null;
-      }
-
-      try {
-        if (popupRef.current && !popupRef.current.closed) {
-          popupRef.current.close();
-        }
-      } catch {
-        // Ignore popup close restrictions
-      }
-
-      if (payload.success) {
-        setError("");
-        setGoogleLoading(false);
-        googleLoginSuccess();
-        return;
-      }
-
-      setGoogleLoading(false);
-      setError(payload.error || "Google sign-in failed. Please try again.");
-    };
-
-    window.addEventListener("message", handleMessage);
-    return () => {
-      window.removeEventListener("message", handleMessage);
-      if (popupCheckerRef.current) {
-        clearInterval(popupCheckerRef.current);
-        popupCheckerRef.current = null;
-      }
-    };
-  }, [googleLoginSuccess]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

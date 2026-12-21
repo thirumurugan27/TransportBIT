@@ -11,9 +11,6 @@ export default {
         extend:{
             colors: 
             {
-
-
-                
                 primarybg: '#EEF1F9',
                 secondarybg: '#FFFFFF',
                 primary: '#7D53F6',
